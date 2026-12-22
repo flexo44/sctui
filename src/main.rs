@@ -66,6 +66,7 @@ fn main() -> anyhow::Result<()> {
     std::thread::spawn(move || {
         for _ in reauth_rx.iter() {
             // re-authenticate (this will block waiting for user interaction)
+            auth::set_login_notice(Ok("Signing in: finish in your browser".to_string()));
             let result = auth::authenticate();
             // The refresher re-asked every minute while that blocked; one login answers them all.
             reauth_rx.try_iter().for_each(drop);
@@ -75,15 +76,15 @@ fn main() -> anyhow::Result<()> {
                     // Rebuilding `API` here would reset its page cursors and every
                     // library list would be fetched, and appended, a second time.
                     *token_clone.lock().unwrap() = new_token;
+                    auth::set_login_notice(Ok("Signed in".to_string()));
                 }
-                Err(_) => {
-                    // re-authentication failed, will try again on next refresh failure
-                }
+                // A rejected refresh asks again on the refresher's next pass.
+                Err(e) => auth::set_login_notice(Err(format!("Sign in failed: {e}"))),
             }
         }
     });
 
-    tui::run(&mut api, player, loaded, args.iter().any(|a| a == "--setup")).map_err(|e| anyhow::anyhow!(e))?;
+    tui::run(&mut api, player, reauth_tx, loaded, args.iter().any(|a| a == "--setup")).map_err(|e| anyhow::anyhow!(e))?;
 
     Ok(())
 }

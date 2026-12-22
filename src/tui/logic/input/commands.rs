@@ -18,6 +18,7 @@ use super::queue::{handle_add_to_queue, handle_add_next_to_queue, selected_or_to
 /// are dispatched in `input::run_action`.
 pub(crate) fn run_command(action: Action, state: &mut AppState, data: &mut AppData) -> InputOutcome {
     match action {
+        Action::SignInAgain => state.sign_in_requested = true,
         Action::ToggleShuffle => {
             state.shuffle_enabled = !state.shuffle_enabled;
             rebuild_auto_queue(state, data);
@@ -309,6 +310,13 @@ mod tests {
     /// #54: `b` opens the focused pane's selected row on soundcloud.com, whatever kind
     /// of row it is, and `B` the playing track. Under test nothing is launched; the
     /// toast names the link that would be.
+    #[test]
+    fn sign_in_again_asks_for_a_login() {
+        let (mut state, mut data) = (AppState::default(), AppData::default());
+        run_command(Action::SignInAgain, &mut state, &mut data);
+        assert!(state.sign_in_requested);
+    }
+
     #[test]
     fn open_in_browser_opens_the_selection_or_the_playing_track() {
         let (mut state, mut data, ..) = fixture();

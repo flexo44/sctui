@@ -2,10 +2,23 @@ mod oauth;
 mod refresh;
 mod token;
 
+use std::sync::Mutex;
+
 pub use oauth::authenticate;
 pub use refresh::{start_auto_refresh, startup_token, try_refresh_token};
 pub use token::{Token, config_dir, take_save_warning};
 use token::load_token;
+
+/// How the latest login is going, until the UI shows it: `Err` for a failure.
+static LOGIN_NOTICE: Mutex<Option<Result<String, String>>> = Mutex::new(None);
+
+pub fn set_login_notice(notice: Result<String, String>) {
+    *LOGIN_NOTICE.lock().unwrap_or_else(|e| e.into_inner()) = Some(notice);
+}
+
+pub fn take_login_notice() -> Option<Result<String, String>> {
+    LOGIN_NOTICE.lock().unwrap_or_else(|e| e.into_inner()).take()
+}
 
 /// Cloudflare Worker that holds the SoundCloud client secret (source in `worker/`). It adds the
 /// secret to the two token requests and forwards them to SoundCloud; nothing else goes through it.
