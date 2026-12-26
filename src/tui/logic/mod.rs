@@ -129,7 +129,7 @@ enum Msg {
     ContainerProbed(String, Option<bool>),
 }
 
-pub fn run(api: &mut Arc<Mutex<API>>, player: Player, reauth_tx: Sender<()>, config: crate::config::Loaded, setup: bool) -> anyhow::Result<()> {
+pub fn run(api: &mut Arc<Mutex<API>>, player: Player, reauth_tx: Sender<crate::auth::LoginReason>, config: crate::config::Loaded, setup: bool) -> anyhow::Result<()> {
     color_eyre::install().map_err(|e| anyhow::anyhow!(e))?;
     // Cover art is cached for this session only: clear what crashed runs left behind,
     // and drop this run's directory however `run` is left.
@@ -316,7 +316,7 @@ fn start(
     mut terminal: DefaultTerminal,
     api: &mut Arc<Mutex<API>>,
     player: Player,
-    reauth_tx: Sender<()>,
+    reauth_tx: Sender<crate::auth::LoginReason>,
     config: crate::config::Loaded,
     setup: bool,
 ) -> anyhow::Result<()> {
@@ -628,7 +628,11 @@ fn start(
             state.toast_err(warning);
         }
         if std::mem::take(&mut state.sign_in_requested) {
-            let _ = reauth_tx.send(());
+            let _ = reauth_tx.send(crate::auth::LoginReason::Manual);
+        }
+        // A new login may be another account: fetch everything shown again, like `R`.
+        if crate::auth::take_signed_in() {
+            state.refresh_requested = true;
         }
         match crate::auth::take_login_notice() {
             Some(Ok(msg)) => state.toast(msg),

@@ -64,22 +64,31 @@ fn main() -> anyhow::Result<()> {
     // spawn a thread to handle re-authentication requests
     let token_clone = Arc::clone(&token);
     std::thread::spawn(move || {
-        for _ in reauth_rx.iter() {
+        let mut gate = auth::LoginGate::default();
+        for reason in reauth_rx.iter() {
+            if !gate.admits(reason) {
+                continue;
+            }
             // re-authenticate (this will block waiting for user interaction)
             auth::set_login_notice(Ok("Signing in: finish in your browser".to_string()));
             let result = auth::authenticate();
             // The refresher re-asked every minute while that blocked; one login answers them all.
             reauth_rx.try_iter().for_each(drop);
+            gate.finished(reason, result.is_ok());
             match result {
                 Ok(new_token) => {
                     // `API` and `Player` share this Arc, so this is all they need.
                     // Rebuilding `API` here would reset its page cursors and every
-                    // library list would be fetched, and appended, a second time.
+                    // library list would be fetched, and appended, a second time;
+                    // the UI refreshes them instead, in case this is another account.
                     *token_clone.lock().unwrap() = new_token;
+                    auth::set_signed_in();
                     auth::set_login_notice(Ok("Signed in".to_string()));
                 }
-                // A rejected refresh asks again on the refresher's next pass.
-                Err(e) => auth::set_login_notice(Err(format!("Sign in failed: {e}"))),
+                // The refresher does not open the browser again (see `LoginGate`).
+                Err(e) => auth::set_login_notice(Err(format!(
+                    "Sign in failed: {e}. Run sign_in_again from the palette to retry"
+                ))),
             }
         }
     });
