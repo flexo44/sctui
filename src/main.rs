@@ -8,6 +8,7 @@ mod player;
 mod media;
 mod tui;
 mod update;
+mod http;
 use player::Player;
 
 const USAGE: &str = "\

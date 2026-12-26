@@ -77,7 +77,7 @@ const AUTH_RELAY: &str = match option_env!("SCTUI_AUTH_RELAY") {
 /// whether or not it could be written, see `Token::save`). Sends an explicit User-Agent
 /// because the zone's Cloudflare WAF rejects some generic client signatures (error 1010).
 fn relay_post(path: &str, params: &[(&str, &str)]) -> anyhow::Result<Token> {
-    let token = reqwest::blocking::Client::builder()
+    let token = crate::http::blocking_builder()
         .user_agent(concat!("sctui/", env!("CARGO_PKG_VERSION")))
         .build()?
         .post(format!("{AUTH_RELAY}{path}"))

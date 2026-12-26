@@ -741,7 +741,7 @@ fn start(
             artwork_pending = Some(current_artwork_url.clone());
             let tx = tx_main.clone();
             std::thread::spawn(move || {
-                let bytes = reqwest::blocking::get(current_artwork_url.as_str())
+                let bytes = crate::http::blocking_client().get(current_artwork_url.as_str()).send()
                     .and_then(|r| r.bytes())
                     .ok();
                 let image = bytes.as_ref().and_then(|b| image::load_from_memory(b).ok());
