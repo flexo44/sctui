@@ -307,9 +307,6 @@ mod tests {
     use crate::tui::logic::toast::ToastKind;
     use crate::tui::render::testkit::{fixture, fixture_empty, go};
 
-    /// #54: `b` opens the focused pane's selected row on soundcloud.com, whatever kind
-    /// of row it is, and `B` the playing track. Under test nothing is launched; the
-    /// toast names the link that would be.
     #[test]
     fn sign_in_again_asks_for_a_login() {
         let (mut state, mut data) = (AppState::default(), AppData::default());
@@ -317,6 +314,9 @@ mod tests {
         assert!(state.sign_in_requested);
     }
 
+    /// #54: `b` opens the focused pane's selected row on soundcloud.com, whatever kind
+    /// of row it is, and `B` the playing track. Under test nothing is launched; the
+    /// toast names the link that would be.
     #[test]
     fn open_in_browser_opens_the_selection_or_the_playing_track() {
         let (mut state, mut data, ..) = fixture();
